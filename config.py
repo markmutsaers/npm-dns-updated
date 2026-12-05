@@ -18,3 +18,10 @@ NPM_DEFAULT_CERTIFICATE_ID = os.getenv("NPM_DEFAULT_CERTIFICATE_ID", "0")  # Cer
 NPM_PRESERVED_FIELDS = ["access_list_id", "caching_enabled", "hsts_enabled", "hsts_subdomains", "http2_support", "meta", "locations"]
 # Fields this script does manage; an update is triggered whenever any of these drift from NPM's current record.
 NPM_MANAGED_FIELDS = ["forward_host", "forward_port", "forward_scheme", "ssl_forced", "certificate_id", "advanced_config", "block_exploits", "allow_websocket_upgrade"]
+
+# Local CA for `npm.local_cert=true` containers (see local_ca.py)
+LOCAL_CA_DIR = os.getenv("LOCAL_CA_DIR", "/data/local-ca")  # Persist this! Losing it means re-trusting a new root on every device
+LOCAL_CA_NAME = os.getenv("LOCAL_CA_NAME", "Homelab Local CA")
+LOCAL_CA_PERMITTED_DOMAINS = os.getenv("LOCAL_CA_PERMITTED_DOMAINS", "local")  # Comma-separated name constraints; empty = unconstrained
+LOCAL_CERT_NICE_NAME_PREFIX = "local-ca: "  # NPM certificates with this prefix are owned (created/updated/pruned) by this script
+RESYNC_INTERVAL_SECONDS = int(os.getenv("RESYNC_INTERVAL_SECONDS", "86400"))  # Periodic full sync, so local certs renew even without container events

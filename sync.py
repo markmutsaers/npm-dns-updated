@@ -1,11 +1,32 @@
 """Orchestrates one full sync cycle: Docker discovery -> NPM proxy sync -> Pi-hole DNS -> dashboard."""
+import os
+import threading
+
+import local_ca
 import npm_client
 import pihole
-from config import NPM_IP
+from config import NPM_IP, DASHBOARD_HTML_PATH
 from dashboard import generate_dashboard_html
+from fsutil import atomic_write
+
+# Event-driven and periodic syncs run on different threads; never let them overlap.
+_sync_lock = threading.Lock()
 
 
 def sync_networks(docker_client):
+    with _sync_lock:
+        _sync_networks(docker_client)
+
+
+def _publish_ca_cert():
+    """Writes the local CA root next to the dashboard so devices can download and trust it."""
+    try:
+        atomic_write(os.path.join(os.path.dirname(DASHBOARD_HTML_PATH), "local-ca.crt"), local_ca.ca_cert_pem())
+    except Exception as e:
+        print(f"Local CA: failed to publish root certificate: {e}")
+
+
+def _sync_networks(docker_client):
     print("\n--- Starting Full Sync Cycle ---")
     token = npm_client.get_token()
     if not token:
@@ -13,6 +34,8 @@ def sync_networks(docker_client):
 
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     existing_proxies = npm_client.get_current_proxies(token) if token else []
+    existing_certs = npm_client.get_certificates(headers) if token else []
+    local_cert_domains = []
 
     dns_records = {}
     active_domains = []
@@ -63,11 +86,30 @@ def sync_networks(docker_client):
 
         # Manage NPM Rule Mapping via API
         if token:
-            npm_client.sync_proxy_host(headers, existing_proxies, domain, container_ip, port, labels, scheme)
+            local_cert_id, cert_replaced = 0, False
+            if npm_client.wants_local_cert(labels):
+                local_cert_domains.append(domain)
+                try:
+                    cert_pem, key_pem = local_ca.get_leaf(domain)
+                    local_cert_id, cert_replaced = npm_client.ensure_local_certificate(
+                        headers, existing_certs, domain, cert_pem, key_pem
+                    )
+                except Exception as e:
+                    print(f"Local CA: failed to provide certificate for {domain}: {e}")
+            npm_client.sync_proxy_host(
+                headers, existing_proxies, domain, container_ip, port, labels, scheme,
+                local_cert_id, force_update=cert_replaced,
+            )
 
     # 2. Prune old NPM configuration rules for dead containers
     if token:
         npm_client.prune_stale_hosts(headers, existing_proxies, active_domains)
+        # Re-read hosts so certificates detached/pruned above no longer count as in use
+        npm_client.prune_local_certificates(
+            headers, existing_certs, local_cert_domains, npm_client.get_current_proxies(token)
+        )
+    if local_cert_domains:
+        _publish_ca_cert()
 
     # 3. Rewrite Pi-hole Local File Records
     pihole.write_dns_records(docker_client, dns_records)
