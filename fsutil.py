@@ -17,7 +17,8 @@ def atomic_write(path, content, encoding="utf-8", mode=0o644):
         # default (~0644) - reset it so other containers reading this file (e.g.
         # Pi-hole reading custom.list over a bind mount) aren't locked out.
         os.chmod(tmp_path, mode)
-        with os.fdopen(fd, "w", encoding=encoding) as f:
+        is_bytes = isinstance(content, (bytes, bytearray))
+        with os.fdopen(fd, "wb" if is_bytes else "w", encoding=None if is_bytes else encoding) as f:
             f.write(content)
         os.replace(tmp_path, path)
     except Exception:

@@ -50,7 +50,7 @@ def sync_networks(docker_client):
         service_name = labels.get("dashboard.name") or labels.get("homepage.name") or container.name.replace("-", " ").replace("_", " ").title()
         service_icon = labels.get("dashboard.icon") or labels.get("homepage.icon") or ""
         service_group = labels.get("dashboard.group") or labels.get("homepage.group") or "General"
-        service_desc = labels.get("dashboard.description") or ""
+        service_desc = labels.get("dashboard.description") or labels.get("homepage.description") or ""
 
         dashboard_services.append({
             "name": service_name,

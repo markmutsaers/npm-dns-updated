@@ -118,3 +118,5 @@ def prune_stale_hosts(headers, existing_proxies, active_domains):
             if domain.endswith(".local") and domain not in active_domains:
                 requests.delete(f"{NPM_API_URL}/nginx/proxy-hosts/{proxy['id']}", headers=headers, timeout=5)
                 print(f"Pruned dead NPM Proxy entry ID {proxy['id']} ({domain})")
+        if payload.get("locations") is None:
+            payload["locations"] = []

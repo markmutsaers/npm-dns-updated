@@ -5,6 +5,7 @@ from html import escape
 
 from config import DASHBOARD_HTML_PATH
 from fsutil import atomic_write
+from icons import resolve_icon
 
 
 def check_service_status(url):
@@ -41,10 +42,14 @@ def generate_dashboard_html(services):
             name = escape(s["name"])
             domain = escape(s["domain"])
             url = escape(s["url"])
-            icon_slug = escape(s["icon"])
             description = escape(s["description"])
 
-            icon_img = f'<img src="https://cdn.simpleicons.org/{icon_slug}" class="card-icon" alt="{name}">' if icon_slug else '<div class="card-icon fallback-icon">🔗</div>'
+            icon = resolve_icon(s["icon"])
+            if icon:
+                icon_class = "card-icon mono" if icon["mono"] else "card-icon"
+                icon_img = f'<img src="{escape(icon["src"])}" class="{icon_class}" alt="">'
+            else:
+                icon_img = '<div class="card-icon fallback-icon">🔗</div>'
             desc_html = f'<p class="card-desc">{description}</p>' if description else ''
 
             status_class = "online" if s["is_online"] else "offline"
@@ -182,13 +187,16 @@ def generate_dashboard_html(services):
         .card-header {{ display: flex; align-items: flex-start; gap: 0.8rem; margin-bottom: 0.5rem; }}
         .card-title-wrap {{ flex-grow: 1; }}
 
-        /* Auto-inverts SimpleIcons SVG color based on theme */
         .card-icon {{
             width: 28px;
             height: 28px;
             flex-shrink: 0;
             object-fit: contain;
             margin-top: 2px;
+        }}
+
+        /* Monochrome (Simple Icons) fallbacks are black; invert them on the dark theme */
+        .card-icon.mono {{
             filter: invert(var(--icon-invert));
             transition: filter 0.2s ease;
         }}

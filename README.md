@@ -28,7 +28,8 @@ On startup, and again every time a container starts or dies (after a 60s cooldow
 | [pihole.py](pihole.py) | Writes Pi-hole's `custom.list` and triggers a DNS reload |
 | [dashboard.py](dashboard.py) | Concurrent service health checks + dashboard HTML rendering |
 | [config.py](config.py) | All environment-driven configuration in one place |
-| [fsutil.py](fsutil.py) | Shared atomic-write helper used by `pihole.py` and `dashboard.py` |
+| [icons.py](icons.py) | Resolves `dashboard.icon` slugs to locally cached icon files (downloads on first use) |
+| [fsutil.py](fsutil.py) | Shared atomic-write helper (text or bytes) used by `pihole.py`, `dashboard.py` and `icons.py` |
 
 ## Container labels
 
@@ -44,9 +45,19 @@ Set these as Docker labels on any container you want proxied/tracked. Only `npm.
 | `npm.ignore_ssl_verify` | No | `false` | Adds `proxy_ssl_verify off;` to the host's advanced Nginx config — for containers serving self-signed HTTPS on the backend. Only applies when `npm.scheme=https` |
 | `npm.external_scheme` | No | `http` | Scheme used for the dashboard card's link (`http://` or `https://` + domain) |
 | `dashboard.name` (or `homepage.name`) | No | container name, title-cased | Display name on the dashboard |
-| `dashboard.icon` (or `homepage.icon`) | No | — | [Simple Icons](https://simpleicons.org/) slug for the dashboard card |
+| `dashboard.icon` (or `homepage.icon`) | No | — | Icon slug for the dashboard card — a [selfh.st icons](https://selfh.st/icons/) reference (e.g. `home-assistant`), falling back to a [Simple Icons](https://simpleicons.org/) slug. Downloaded once and cached locally — see [Dashboard icons](#dashboard-icons) |
 | `dashboard.group` (or `homepage.group`) | No | `General` | Dashboard grouping/section |
 | `dashboard.description` (or `homepage.description`) | No | — | Short description shown on the dashboard card |
+
+### Dashboard icons
+
+Icons are resolved by [icons.py](icons.py) at render time and cached in an `icons/` directory next to the dashboard HTML (`/opt/docker/disk/dashboard/icons` with the compose example below), so the browser never hotlinks a CDN. For each slug the first hit wins:
+
+1. a file already in `icons/` — `<slug>.svg`, `<slug>.png` or `<slug>.webp` (drop a file in yourself for a custom icon)
+2. selfh.st icons SVG, then PNG, then WebP (via jsDelivr) — full-colour, broad self-hosted app coverage
+3. Simple Icons SVG (cached as `si-<slug>.svg`) — monochrome, auto-inverted on the dark theme
+
+Slugs must match `[a-z0-9-]` (anything else falls back to the 🔗 placeholder). A failed download is retried at most once an hour per file. To refresh an icon, delete its file from `icons/`.
 
 Boolean labels (`npm.force_ssl`, `npm.ignore_ssl_verify`) accept `true`/`1`/`yes`/`on` (case-insensitive); anything else is treated as `false`.
 
