@@ -28,6 +28,7 @@ On startup, every time a container starts or dies (after a 60s cooldown to let i
 | [local_ca.py](local_ca.py) | Local root CA (name-constrained to `.local`) + per-domain leaf certificate issuing/renewal for `npm.local_cert` |
 | [pihole.py](pihole.py) | Writes Pi-hole's `custom.list` and triggers a DNS reload |
 | [dashboard.py](dashboard.py) | Concurrent service health checks + dashboard HTML rendering |
+| [favicon.py](favicon.py) | The dashboard favicon, written as `favicon.svg` and `favicon.ico` next to the dashboard HTML (ICO drawn in pure Python from the same shapes) |
 | [icons.py](icons.py) | Resolves `dashboard.icon` slugs to locally cached icon files (downloads on first use) |
 | [config.py](config.py) | All environment-driven configuration in one place |
 | [fsutil.py](fsutil.py) | Shared atomic-write helper (text or bytes) used by `pihole.py`, `dashboard.py` and `icons.py` |

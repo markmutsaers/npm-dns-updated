@@ -6,6 +6,7 @@ from html import escape
 from config import DASHBOARD_HTML_PATH
 from fsutil import atomic_write
 from icons import resolve_icon
+from favicon import publish_favicon
 
 
 def check_service_status(url):
@@ -76,6 +77,8 @@ def generate_dashboard_html(services):
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Local Services Dashboard</title>
+    <link rel="icon" href="favicon.ico" sizes="32x32">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <style>
         /* Base / Dark Theme Variables */
         :root {{
@@ -274,5 +277,6 @@ def generate_dashboard_html(services):
 </body>
 </html>'''
 
+    publish_favicon()
     atomic_write(DASHBOARD_HTML_PATH, html)
     print(f"Dashboard refreshed at {DASHBOARD_HTML_PATH}")
